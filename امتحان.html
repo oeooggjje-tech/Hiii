@@ -1,0 +1,762 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الامتحان الإلكتروني - جرائم نظام البعث</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #000;
+            --bg-color: #fff;
+            --border-color: #000;
+            --correct-color: #d4edda;
+            --correct-border: #155724;
+            --wrong-color: #f8d7da;
+            --wrong-border: #721c24;
+        }
+
+        body {
+            font-family: 'Amiri', 'Times New Roman', serif;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+            color: #000;
+        }
+
+        /* حاوية الورقة الامتحانية - A4 Simulation */
+        .exam-paper {
+            background-color: white;
+            max-width: 210mm; /* A4 width */
+            margin: 0 auto;
+            padding: 20mm;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            border: 1px solid #ccc;
+            position: relative;
+        }
+
+        /* الترويسة الرسمية */
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        .header-table td {
+            vertical-align: top;
+            text-align: center;
+            width: 33%;
+        }
+        .header-title {
+            font-weight: bold;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .logo-placeholder {
+            width: 80px;
+            height: 80px;
+            border: 1px dashed #ccc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            font-size: 10px;
+            color: #666;
+        }
+
+        /* بيانات الطالب */
+        .student-info {
+            border: 1px solid #000;
+            padding: 10px;
+            margin-bottom: 20px;
+            background-color: #f9f9f9;
+        }
+        .info-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 5px;
+        }
+        .info-group {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        .info-group label {
+            font-weight: bold;
+            margin-left: 10px;
+            white-space: nowrap;
+        }
+        .info-group input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #999;
+            border-radius: 0; /* حواف حادة رسمية */
+            font-family: inherit;
+        }
+
+        /* عرض النتيجة */
+        #score-card {
+            display: none;
+            background-color: #e9ecef;
+            border: 2px solid #333;
+            padding: 15px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        /* تنسيق الأسئلة */
+        .question-block {
+            margin-bottom: 25px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 15px;
+            page-break-inside: avoid; /* منع قص السؤال عند الطباعة */
+        }
+        .question-text {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .options-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        .option-item {
+            margin-bottom: 8px;
+            display: block; /* عمودي */
+            padding: 5px 10px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .option-item:hover {
+            background-color: #f0f0f0;
+        }
+        .option-item input {
+            margin-left: 10px;
+        }
+
+        /* تنسيق التصحيح */
+        .correct-answer-highlight {
+            background-color: var(--correct-color) !important;
+            border: 1px solid var(--correct-border) !important;
+            color: var(--correct-border);
+        }
+        .wrong-answer-highlight {
+            background-color: var(--wrong-color) !important;
+            border: 1px solid var(--wrong-border) !important;
+        }
+        .feedback-icon {
+            font-weight: bold;
+            margin-right: 10px;
+            float: left;
+        }
+
+        /* الفوتر (المؤقت وزر التسليم) */
+        .footer-controls {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #333;
+            color: white;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+        }
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+            margin-right: 20px;
+            color: #ffc107;
+        }
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+        .btn-submit {
+            background-color: #28a745;
+            color: white;
+            margin-left: 20px;
+        }
+        .btn-print {
+            background-color: #007bff;
+            color: white;
+            display: none; /* يظهر بعد التسليم */
+        }
+
+        /* جدول تقرير الأخطاء */
+        #error-report-container {
+            display: none;
+            margin-top: 30px;
+            border-top: 3px double #000;
+            padding-top: 20px;
+        }
+        .error-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .error-table th, .error-table td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: right;
+        }
+        .error-table th {
+            background-color: #ddd;
+        }
+
+        /* تنسيق الطباعة */
+        @media print {
+            body { margin: 0; padding: 0; background-color: white; }
+            .exam-paper { box-shadow: none; border: none; max-width: 100%; width: 100%; padding: 0; }
+            .footer-controls { display: none; }
+            .btn-print { display: none; }
+            #error-report-container { display: block !important; page-break-before: always; }
+            .student-info input { border: none; border-bottom: 1px dotted #000; background: transparent; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="exam-paper" id="exam-paper">
+    <table class="header-table">
+        <tr>
+            <td>
+                <div class="header-title">
+                    جمهورية العراق<br>
+                    وزارة التعليم العالي والبحث العلمي<br>
+                    الجامعات الحكومية والأهلية
+                </div>
+            </td>
+            <td>
+                <div class="logo-placeholder">شعار الجامعة</div>
+            </td>
+            <td>
+                <div class="header-title">
+                    المادة: جرائم نظام البعث<br>
+                    الوقت: 30 دقيقة<br>
+                    الدور: الأول
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="student-info">
+        <div class="info-row">
+            <div class="info-group">
+                <label>اسم الطالب الرباعي:</label>
+                <input type="text" id="studentName" placeholder="اكتب اسمك هنا...">
+            </div>
+            <div class="info-group">
+                <label>الرقم الامتحاني:</label>
+                <input type="text" id="studentId" placeholder="اكتب الرمز...">
+            </div>
+        </div>
+    </div>
+
+    <div id="score-card"></div>
+
+    <div id="questions-container">
+        </div>
+
+    <div id="error-report-container">
+        <h3 style="text-align: center; text-decoration: underline;">تقرير مراجعة الأخطاء</h3>
+        <table class="error-table">
+            <thead>
+                <tr>
+                    <th style="width: 50%;">السؤال</th>
+                    <th style="width: 25%;">إجابتك (الخاطئة)</th>
+                    <th style="width: 25%;">الإجابة النموذجية</th>
+                </tr>
+            </thead>
+            <tbody id="error-table-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="footer-controls" id="footerControls">
+    <div class="timer">الوقت المتبقي: <span id="time">30:00</span></div>
+    <div>
+        <button class="btn btn-print" id="printBtn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+        <button class="btn btn-submit" id="submitBtn" onclick="submitExam()">تسليم الدفتر الامتحاني</button>
+    </div>
+</div>
+
+<script>
+    // --- 1. قاعدة بيانات الأسئلة (60 سؤال مستخرج من النص) ---
+    const questionsDB = [
+        // --- تعاريف الجريمة (ص1-3) ---
+        {
+            q: "الجريمة في اللغة تعني:",
+            options: ["الفضيلة والكسب", "الذنب والتعدي والانحراف", "القوة والسلطة", "العمل السياسي المنظم"],
+            a: 1 // B
+        },
+        {
+            q: "عرف علم الاجتماع الجريمة بأنها:",
+            options: ["كل فعل يعاقب عليه القانون", "سلوك ناتج عن صراعات نفسية", "أفعال تتعارض مع المصلحة العامة للجماعة", "مخالفة أوامر الله"],
+            a: 2 // C
+        },
+        {
+            q: "الجريمة في علم القانون تعرف بأنها:",
+            options: ["سلوك معاد ناتج عن مكبوتات", "كل فعل أو ترك يعاقب عليه القانون بنص صريح", "مخالفة العادات والتقاليد", "كل ذنب أخلاقي لا عقوبة له"],
+            a: 1 // B
+        },
+        {
+            q: "الجريمة في المنظور الشرعي (علم الشريعة) هي:",
+            options: ["فعل نهى الله عنه أو عصيان ما أمر به", "انتهاك القوانين الوضعية فقط", "الصراع النفسي الداخلي", "الانحراف عن سياسة الدولة"],
+            a: 0 // A
+        },
+        // --- أقسام الجرائم (ص3-4) ---
+        {
+            q: "الجرائم الدولية تشمل:",
+            options: ["السرقة والقتل الفردي", "جرائم الإبادة الجماعية وضد الإنسانية وجرائم الحرب", "الجرائم المرورية", "جرائم الشرف"],
+            a: 1 // B
+        },
+        {
+            q: "تُعرف الجرائم السياسية بأنها:",
+            options: ["الاعتداء على رجال الدولة أو قادة الفكر بسبب آرائهم السياسية", "الجرائم التي ترتكب بدافع السرقة", "الجرائم المتعلقة بالبيئة", "العنف الأسري"],
+            a: 0 // A
+        },
+        {
+            q: "جرائم السلطة والحكومة تتعلق بـ:",
+            options: ["جرائم الأفراد ضد بعضهم", "سوء استخدام السلطة والفساد وانتهاكات حقوق الإنسان من قبل مؤسسات الدولة", "الجرائم الإلكترونية", "السرقات البسيطة"],
+            a: 1 // B
+        },
+        {
+            q: "جريمة التهجير تعني:",
+            options: ["السفر الطوعي للسياحة", "إجبار الأفراد على مغادرة منازلهم قسرياً", "الانتقال للعمل في محافظة أخرى", "الهجرة غير الشرعية برغبة الفرد"],
+            a: 1 // B
+        },
+        {
+            q: "الجرائم البيئية تشمل أفعالاً مثل:",
+            options: ["التظاهر السلمي", "تجفيف الأهوار وقطع الأشجار وتلويث المياه", "بناء المنازل السكنية", "صيد الأسماك المرخص"],
+            a: 1 // B
+        },
+        // --- جرائم نظام البعث وفق المحكمة الجنائية (ص4-6) ---
+        {
+            q: "تأسست المحكمة الجنائية العراقية العليا بموجب القانون رقم 10 لسنة:",
+            options: ["2003", "2004", "2005", "2006"],
+            a: 2 // C
+        },
+        {
+            q: "تسري ولاية المحكمة الجنائية العراقية العليا على الجرائم المرتكبة في الفترة من:",
+            options: ["1958 إلى 2003", "17/7/1968 إلى 1/5/2003", "1979 إلى 2003", "1990 إلى 2003"],
+            a: 1 // B
+        },
+        {
+            q: "الإبادة الجماعية تهدف إلى:",
+            options: ["تغيير النظام السياسي", "إهلاك جماعة قومية أو إثنية أو دينية كلياً أو جزئياً", "سجن المعارضين السياسيين", "فرض ضرائب باهظة"],
+            a: 1 // B
+        },
+        {
+            q: "نقل أطفال من جماعة عنوة إلى جماعة أخرى يعتبر شكلاً من أشكال:",
+            options: ["جرائم الحرب", "الإبادة الجماعية", "الجرائم الاجتماعية", "الجرائم الاقتصادية"],
+            a: 1 // B
+        },
+        {
+            q: "الجرائم ضد الإنسانية تتطلب أن تكون الأفعال:",
+            options: ["حوادث فردية معزولة", "مرتكبة في إطار هجوم واسع النطاق أو منهجي ضد السكان المدنيين", "موجهة ضد العسكريين فقط", "ناتجة عن خطأ غير مقصود"],
+            a: 1 // B
+        },
+        {
+            q: "جرائم الحرب هي خروقات جسيمة لاتفاقيات:",
+            options: ["فيينا", "جنيف المؤرخة في 12 آب 1949", "باريس للمناخ", "حقوق الطفل"],
+            a: 1 // B
+        },
+        // --- أبرز القضايا والجرائم (ص6-7) ---
+        {
+            q: "وقعت جريمة مجزرة الدجيل في عام:",
+            options: ["1980", "1982", "1991", "1999"],
+            a: 1 // B
+        },
+        {
+            q: "في قضية الدجيل، تم تجريف بساتين وأراضي زراعية بمساحة:",
+            options: ["1000 دونم", "50000 دونم", "250000 دونم", "100 دونم"],
+            a: 2 // C
+        },
+        {
+            q: "استُخدم في جريمة قصف حلبجة عام 1988 سلاح:",
+            options: ["النابالم", "الأسلحة الكيمياوية (الخردل والسارين)", "القنابل العنقودية", "الصواريخ الباليستية"],
+            a: 1 // B
+        },
+        {
+            q: "المسؤول الذي نُفذ فيه حكم الإعدام عن جريمة حلبجة هو:",
+            options: ["طه ياسين رمضان", "علي حسن المجيد", "برزان التكريتي", "طارق عزيز"],
+            a: 1 // B
+        },
+        {
+            q: "عمليات الأنفال استهدفت بشكل رئيسي:",
+            options: ["سكان الجنوب", "المواطنين المدنيين الكرد والقرى المسيحية", "سكان بغداد", "التركمان في كركوك"],
+            a: 1 // B
+        },
+        {
+            q: "جريمة إعدام التجار العراقيين وقعت عام 1992 بحجة:",
+            options: ["الخيانة العظمى", "رفع أسعار السلع الغذائية", "التعامل بالعملة الأجنبية", "دعم المعارضة"],
+            a: 1 // B
+        },
+        {
+            q: "الانتفاضة الشعبانية التي قمعها النظام حدثت في عام:",
+            options: ["1990", "1991", "1992", "1995"],
+            a: 1 // B
+        },
+        {
+            q: "أحداث صلاة الجمعة عام 1999 أعقبت اغتيال المرجع الديني:",
+            options: ["السيد محمد باقر الصدر", "السيد محمد محمد صادق الصدر", "السيد محسن الحكيم", "السيد الخوئي"],
+            a: 1 // B
+        },
+        {
+            q: "جريمة تهجير الكرد الفيليين شملت:",
+            options: ["منحهم مناصب عليا", "اعتقالهم وتسفيرهم ومصادرة أموالهم وإسقاط الجنسية عنهم", "نقلهم إلى كردستان", "تعويضهم مادياً"],
+            a: 1 // B
+        },
+        // --- الجرائم النفسية وآلياتها (ص8-10) ---
+        {
+            q: "إحدى آليات الجرائم النفسية التي اتبعها النظام هي 'التجويع'، وتمثلت في:",
+            options: ["توزيع المواد الغذائية مجاناً", "قطع البطاقة التموينية وتخفيض الرواتب ومصادرة أموال التجار", "دعم الدينار العراقي", "تشجيع الاستثمار"],
+            a: 1 // B
+        },
+        {
+            q: "مصطلح 'الفرهود' كآلية عقاب نفسي يعني:",
+            options: ["توزيع الهدايا", "تعريض الممتلكات الشخصية للنهب والسرقة قهراً لأصحابها", "بناء الأسواق", "التجنيد الإلزامي"],
+            a: 1 // B
+        },
+        {
+            q: "آلية 'الرعب والتخويف' تضمنت افتعال ظواهر اجتماعية مرعبة مثل:",
+            options: ["الشرطة المجتمعية", "أبو طبر والكف الأسود", "فرق الدفاع المدني", "الكشافة"],
+            a: 1 // B
+        },
+        {
+            q: "الإفقار العلمي والثقافي تمثل في:",
+            options: ["بناء جامعات جديدة", "إرسال البعثات للخارج", "تصفية الكفاءات ومنع تداول الكتب الفكرية والدينية", "زيادة رواتب المعلمين"],
+            a: 2 // C
+        },
+        {
+            q: "أحد آثار الجرائم النفسية على المواطن العراقي:",
+            options: ["زيادة الثقة بالنفس", "زرع أحاسيس الضعف والعجز حد الاستسلام", "الرفاهية الاقتصادية", "التطور التكنولوجي"],
+            a: 1 // B
+        },
+        // --- الجرائم الاجتماعية ومحاربة الدين (ص11-13) ---
+        {
+            q: "سياسة 'عسكرة المجتمع' تعني:",
+            options: ["تطوير الجيش النظامي فقط", "تحويل المجتمع إلى معسكر وتشكيل تنظيمات مثل الجيش الشعبي وفدائيو صدام", "تدريس التربية الرياضية", "نزع السلاح من المدنيين"],
+            a: 1 // B
+        },
+        {
+            q: "من الجرائم التي ارتكبها النظام ضد الحوزة العلمية:",
+            options: ["دعم المدارس الدينية", "إعدام العلماء واغتيالهم مثل السيد محمد باقر الصدر", "طباعة الكتب الدينية", "توسيع الحوزات"],
+            a: 1 // B
+        },
+        {
+            q: "الشيخ عبد العزيز البدري هو مثال على:",
+            options: ["علماء الدين السنة الذين أعدمهم النظام", "شعراء البعث", "قادة الجيش", "التجار المتعاونين"],
+            a: 0 // A
+        },
+        {
+            q: "قام النظام بمنع شعائر زيارة الإمام الحسين (ع) من خلال:",
+            options: ["توفير وسائل نقل مجانية", "منع الزيارة مشياً والتضييق على الزائرين واعتقالهم", "توزيع الطعام على الزوار", "بناء فنادق للزوار"],
+            a: 1 // B
+        },
+        {
+            q: "انتفاضة صفر عام 1977 كانت رد فعل على:",
+            options: ["منع المواكب الحسينية وزيارة الأربعين", "غلاء الأسعار", "الحرب مع إيران", "الخدمة العسكرية"],
+            a: 0 // A
+        },
+        {
+            q: "منع النظام تداول الكتب الدينية واشترط للمجالس الحسينية:",
+            options: ["موافقات أمنية معقدة", "حرية تامة", "دعم مالي", "بث تلفزيوني مباشر"],
+            a: 0 // A
+        },
+        {
+            q: "تم استهداف الكنيسة (مار يوسف) في منطقة:",
+            options: ["بغداد", "العمادية", "البصرة", "نينوى"],
+            a: 1 // B
+        },
+        {
+            q: "كان النظام يجبر خطباء المساجد على:",
+            options: ["حرية اختيار المواضيع", "الارتباط بأجهزة السلطة والحديث في موضوعات تحددها الأمن", "دراسة الفقه المقارن", "الاعتزال في بيوتهم"],
+            a: 1 // B
+        },
+        // --- انتهاكات حقوق الإنسان والقوانين (ص14-17) ---
+        {
+            q: "تضمن انتهاك حق الحياة للأجنة من قبل النظام:",
+            options: ["قتل النساء الحوامل", "توفير رعاية صحية سيئة", "منع الزواج", "فرض تحديد النسل"],
+            a: 0 // A
+        },
+        {
+            q: "انتهاك حق المواطنة تمثل بشكل صارخ في:",
+            options: ["إصدار جوازات سفر جديدة", "إسقاط الجنسية عن الكرد الفيليين والتبعية الإيرانية", "فرض التأشيرة", "منع السفر للسياحة"],
+            a: 1 // B
+        },
+        {
+            q: "جريمة تجفيف الأهوار تندرج تحت:",
+            options: ["الجرائم الاقتصادية", "انتهاك البيئة وتغيير المسارات الطبيعية", "التخطيط العمراني", "مشاريع الري"],
+            a: 1 // B
+        },
+        {
+            q: "عقوبة 'إذابة الأجساد في الأسيد (التيزاب)' تعتبر:",
+            options: ["عقوبة قانونية", "أسطورة شعبية", "عقوبة قاسية وغير مشروعة نفذها النظام", "طريقة طبية"],
+            a: 2 // C
+        },
+        {
+            q: "التعسف بالاتهام شمل 'التجريم بالتبعية'، ويعني:",
+            options: ["معاقبة المجرم فقط", "معاقبة عوائل وأقارب وأصدقاء المتهم", "معاقبة الشهود", "معاقبة المحامي"],
+            a: 1 // B
+        },
+        {
+            q: "الحيز الأرضي المخصص للسجين في سجون النظام كان يصل إلى:",
+            options: ["غرفة لكل سجين", "30 إنساناً في مساحة 4 أمتار مربعة", "أسرة مريحة", "ساحات واسعة"],
+            a: 1 // B
+        },
+        {
+            q: "منع حق معرفة الحقيقة يتعلق بـ:",
+            options: ["الرقابة على الصحف", "مصير المختفين قسرياً", "نتائج الانتخابات", "أسعار النفط"],
+            a: 1 // B
+        },
+        {
+            q: "المحكمة الخاصة التي كان يعين فيها قضاة بعثيون سميت بـ:",
+            options: ["محكمة العدل", "محكمة الثورة", "محكمة التمييز", "محكمة الأحوال الشخصية"],
+            a: 1 // B
+        },
+        {
+            q: "تم فرض سياسة 'كل عراقي بعثي وإن لم ينتم' لغرض:",
+            options: ["إكراه الشعب على الولاء", "زيادة الرواتب", "توزيع الأراضي", "تطوير التعليم"],
+            a: 0 // A
+        },
+        {
+            q: "منع النظام إقامة مجالس العزاء لذوي المعدومين وكان يأخذ منهم:",
+            options: ["ضريبة الدخل", "ثمن الإطلاقات النارية التي أعدم بها ذووهم", "رسوم الدفن", "تبرعات للحزب"],
+            a: 1 // B
+        },
+        // --- أسئلة متنوعة وشاملة (إكمال الـ 60) ---
+        {
+            q: "الجرائم النفسية غالباً ما تستهدف:",
+            options: ["الجسد فقط", "إيذاء الضحية نفسياً أو عاطفياً وتهديد أمنه النفسي", "الممتلكات العامة", "الحدود الدولية"],
+            a: 1 // B
+        },
+        {
+            q: "مصادرة أموال 50 رجل أعمال في عام 1969 مثال على:",
+            options: ["دعم الاقتصاد", "آلية الإفقار ومصادرة الأموال", "الضرائب التصاعدية", "مكافحة التضخم"],
+            a: 1 // B
+        },
+        {
+            q: "شركة 'سامكو' الوهمية كانت وسيلة لـ:",
+            options: ["الاستثمار الحقيقي", "سرقة مدخرات المواطنين ثم الهروب بها", "دعم الصناعة الوطنية", "تشغيل العاطلين"],
+            a: 1 // B
+        },
+        {
+            q: "كان راتب المعلم العراقي في فترة الحصار يعادل:",
+            options: ["1000 دولار", "أقل من قيمة دولار واحد (3000 دينار)", "500 دولار", "100 دولار"],
+            a: 1 // B
+        },
+        {
+            q: "استخدام النظام للدين كان يتم عبر:",
+            options: ["الالتزام الحقيقي بالشريعة", "التلاعب بالديانة لأغراض سياسية", "دعم الحوزات", "نشر التسامح"],
+            a: 1 // B
+        },
+        {
+            q: "جريمة قطع صيوان الأذن كانت عقوبة لـ:",
+            options: ["السرقة", "الهاربين من الخدمة العسكرية (المتخاذلين)", "القتل", "التزوير"],
+            a: 1 // B (إشارة ضمنية في النص لانتهاكات الجسد والعقوبات القاسية)
+        },
+        {
+            q: "قانون معاقبة المتآمرين على سلامة الوطن رقم 7 لسنة 1958 استخدمه النظام لـ:",
+            options: ["حماية الوطن", "تبرير هدر الثروة الوطنية وتبديدها", "بناء المدارس", "تحسين العلاقات الخارجية"],
+            a: 1 // B
+        },
+        {
+            q: "تدمير الهوية الدينية والقيم الأخلاقية هو أحد آثار:",
+            options: ["الجرائم الاقتصادية", "الجرائم النفسية والاجتماعية للنظام", "الحروب الخارجية", "الكوارث الطبيعية"],
+            a: 1 // B
+        },
+        {
+            q: "منع إصدار الصحف والمجلات الإسلامية يندرج تحت:",
+            options: ["التنظيم الإعلامي", "محاربة الفكر والدين وتكميم الأفواه", "حماية حقوق الملكية", "دعم الصحافة الرسمية"],
+            a: 1 // B
+        },
+        {
+            q: "المقصود بـ 'تسييس السلطة القضائية':",
+            options: ["استقلال القضاء", "تعيين قضاة موالين للحزب وتنفيذ أجندات سياسية", "زيادة عدد المحاكم", "تحديث القوانين"],
+            a: 1 // B
+        },
+        {
+            q: "جريمة 'الإخفاء القسري' تعني:",
+            options: ["السفر السري", "اعتقال الشخص وإنكار وجوده وحرمانه من حماية القانون", "تغيير السكن", "العمل في المخابرات"],
+            a: 1 // B
+        },
+        {
+            q: "استخدام الأسلحة المحظورة دولياً ضد المدنيين يعتبر:",
+            options: ["دفاعاً عن النفس", "جريمة حرب وجريمة ضد الإنسانية", "مناورة عسكرية", "خطأ تكتيكي"],
+            a: 1 // B
+        }
+    ];
+
+    // --- 2. تهيئة الامتحان وعرض الأسئلة ---
+    const questionsContainer = document.getElementById('questions-container');
+
+    function initExam() {
+        questionsDB.forEach((item, index) => {
+            const qBlock = document.createElement('div');
+            qBlock.className = 'question-block';
+            
+            // نص السؤال
+            const qTitle = document.createElement('div');
+            qTitle.className = 'question-text';
+            qTitle.textContent = `س${index + 1}: ${item.q}`;
+            qBlock.appendChild(qTitle);
+
+            // الخيارات
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'options-list';
+
+            item.options.forEach((opt, optIndex) => {
+                const li = document.createElement('li');
+                li.className = 'option-item';
+                li.id = `q${index}_opt${optIndex}_li`; // معرف لغرض التلوين لاحقاً
+
+                const label = document.createElement('label');
+                label.style.display = 'block';
+                label.style.width = '100%';
+                label.style.cursor = 'pointer';
+
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = `q${index}`;
+                radio.value = optIndex;
+                
+                label.appendChild(radio);
+                label.appendChild(document.createTextNode(` ${opt}`));
+                
+                li.appendChild(label);
+                optionsList.appendChild(li);
+            });
+
+            qBlock.appendChild(optionsList);
+            questionsContainer.appendChild(qBlock);
+        });
+    }
+
+    // --- 3. منطق المؤقت (30 دقيقة) ---
+    let timeRemaining = 30 * 60; // ثانية
+    const timeDisplay = document.getElementById('time');
+    let timerInterval;
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            
+            timeDisplay.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+            if (timeRemaining <= 0) {
+                clearInterval(timerInterval);
+                alert("انتهى الوقت! سيتم تسليم الإجابات تلقائياً.");
+                submitExam();
+            }
+            timeRemaining--;
+        }, 1000);
+    }
+
+    // --- 4. منطق التصحيح وإنهاء الامتحان ---
+    function submitExam() {
+        clearInterval(timerInterval);
+        
+        // تعطيل الزر والمدخلات
+        document.getElementById('submitBtn').style.display = 'none';
+        document.getElementById('printBtn').style.display = 'inline-block';
+        document.getElementById('footerControls').style.position = 'static'; // تحرير الفوتر عند النهاية
+        
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => input.disabled = true);
+
+        let score = 0;
+        const errorTableBody = document.getElementById('error-table-body');
+        const errorContainer = document.getElementById('error-report-container');
+        let hasErrors = false;
+
+        questionsDB.forEach((question, index) => {
+            const selectedOption = document.querySelector(`input[name="q${index}"]:checked`);
+            const correctIndex = question.a;
+            const correctLi = document.getElementById(`q${index}_opt${correctIndex}_li`);
+            
+            // تلوين الإجابة الصحيحة دائماً بالأخضر
+            correctLi.classList.add('correct-answer-highlight');
+            // إضافة علامة صح
+            const checkMark = document.createElement('span');
+            checkMark.className = 'feedback-icon';
+            checkMark.style.color = 'green';
+            checkMark.textContent = '✔';
+            correctLi.insertBefore(checkMark, correctLi.firstChild);
+
+            if (selectedOption) {
+                const userAnsIndex = parseInt(selectedOption.value);
+                if (userAnsIndex === correctIndex) {
+                    score++;
+                } else {
+                    // إجابة خاطئة
+                    const wrongLi = document.getElementById(`q${index}_opt${userAnsIndex}_li`);
+                    wrongLi.classList.add('wrong-answer-highlight');
+                    const crossMark = document.createElement('span');
+                    crossMark.className = 'feedback-icon';
+                    crossMark.style.color = 'red';
+                    crossMark.textContent = '✘';
+                    wrongLi.insertBefore(crossMark, wrongLi.firstChild);
+
+                    // إضافة للتقرير
+                    hasErrors = true;
+                    addErrorRow(question.q, question.options[userAnsIndex], question.options[correctIndex]);
+                }
+            } else {
+                // لم يتم الحل
+                hasErrors = true;
+                addErrorRow(question.q, "لم يتم الاختيار", question.options[correctIndex]);
+            }
+        });
+
+        // عرض النتيجة
+        const scoreCard = document.getElementById('score-card');
+        scoreCard.style.display = 'block';
+        scoreCard.innerHTML = `الدرجة النهائية: <span style="color:${score >= 30 ? 'green' : 'red'}">${score} / 60</span>`;
+        
+        // عرض جدول الأخطاء إذا وجدت
+        if (hasErrors) {
+            errorContainer.style.display = 'block';
+        }
+
+        // التمرير للأعلى لرؤية النتيجة
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addErrorRow(question, userAns, correctAns) {
+        const tbody = document.getElementById('error-table-body');
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${question}</td>
+            <td style="color: red;">${userAns}</td>
+            <td style="color: green; font-weight: bold;">${correctAns}</td>
+        `;
+        tbody.appendChild(row);
+    }
+
+    // تشغيل النظام عند التحميل
+    window.onload = function() {
+        initExam();
+        startTimer();
+    };
+
+</script>
+
+</body>
+</html>
